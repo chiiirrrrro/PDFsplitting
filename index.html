@@ -95,6 +95,13 @@
       margin: 10px 0 6px;
       font-weight: 600;
     }
+    .option-setting {
+      margin: 15px 0;
+      padding: 10px;
+      background: #e3f2fd;
+      border-radius: 8px;
+      display: inline-block;
+    }
   </style>
 </head>
 <body>
@@ -103,6 +110,7 @@
   <h4>PDFをページ指定でパートごとに分けて、<br>
     ZIPでまとめて一括ダウンロード！<br>
     手入力や自動補完機能もバッチリ。</h4>
+  
   <label>曲名：<input type="text" id="title" /></label>
 
   <label>
@@ -110,6 +118,13 @@
     <input type="file" id="pdfFile" accept="application/pdf" />
   </label>
   <p id="pageCount"></p>
+
+  <div class="option-setting">
+    <label style="display: flex; align-items: center; cursor: pointer; margin: 0;">
+      <input type="checkbox" id="useNumbering" checked style="margin-right: 8px;">
+      ファイル名にナンバリングを追加
+    </label>
+  </div>
   
   <div id="parts-box">
     <div id="parts-container"></div>
@@ -119,6 +134,7 @@
   <button id="splitBtn">分割＆ZIP作成</button>
 
   <div id="progress-container"><div id="progress-bar"></div></div>
+  
   <p id="status"></p>
 
   <div>作成者名:ちー(X:<a href="https://x.com/chiiirrrrro" target="_blank">@chiiirrrrro</a>)</div>
@@ -128,7 +144,7 @@
 
   const partDetails = {
     Score: [],
-    Sax: ['S.sax', 'A.sax1', 'A.sax2', 'T.sax1', 'T.sax2', 'B.sax', 'Fl', 'Cl', 'B.Cl'],
+    Sax: ['A.sax1', 'A.sax2', 'T.sax1', 'T.sax2', 'B.sax', 'S.sax'],
     Tp: ['1', '2', '3', '4', '5'],
     Tb: ['1', '2', '3', '4'],
     rhythm: ['Guiter', 'Pf', 'Bass', 'Drums', 'Percussion'],
@@ -145,7 +161,7 @@
       opt.textContent = key;
       partSelect.appendChild(opt);
     }
-    partSelect.value = 'Tp';
+    partSelect.value = 'Sax';
     div.appendChild(partSelect);
 
     const detailSelect = document.createElement('select');
@@ -167,7 +183,6 @@
     startInput.addEventListener('input', () => {
       const startVal = parseInt(startInput.value, 10);
       if (!isNaN(startVal) && /^[0-9]+$/.test(startInput.value)) { 
-    // 入力が完全な整数値のときのみ反映
         const rows = Array.from(partsContainer.children);
         const idx = rows.indexOf(div);
         if (idx > 0) {
@@ -256,6 +271,7 @@
   async function splitPdfAndZip() {
     const status = document.getElementById('status');
     const progressBar = document.getElementById('progress-bar');
+    const useNumbering = document.getElementById('useNumbering').checked;
     progressBar.style.width = '0%';
     status.textContent = "処理を開始します";
 
@@ -276,7 +292,7 @@
       const partName = partType === '手入力' ? manual.value : `${partType}:${selects[1].value}`;
       const start = parseInt(inputs[0].value);
       const end = parseInt(inputs[1].value);
-      if (!partName) {
+      if (!partName && partType === '手入力') {
         status.textContent = `手入力の欄は埋めてください`;
         return;
       }
@@ -284,7 +300,7 @@
         status.textContent = `無効な数値が含まれています`;
         return;
       }
-      parts.push({ name: partName, start, end });
+      parts.push({ type: partType, name: partName, start, end });
     }
 
     const file = fileInput.files[0];
@@ -308,9 +324,13 @@
       return newName;
     }
 
+    // ナンバリング用のカウンタ（Score以外）
+    let partCounter = 1;
+
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
       status.textContent = `処理中… ${part.name} (${i + 1}/${parts.length})`;
+      
       const newPdf = await PDFLib.PDFDocument.create();
       for (let p = part.start - 1; p < part.end; p++) {
         const [copiedPage] = await newPdf.copyPages(pdfDoc, [p]);
@@ -318,9 +338,22 @@
         await new Promise(r => setTimeout(r, 10));
       }
       const pdfBytes = await newPdf.save();
-      const baseName = `${title} ${cleanPartName(part.name)}`;
+
+      // ファイル名の構築
+      let fileNamePrefix = "";
+      if (useNumbering) {
+        if (part.type === 'Score') {
+          fileNamePrefix = "000 ";
+        } else {
+          fileNamePrefix = String(partCounter).padStart(3, '0') +'-';
+          partCounter++;
+        }
+      }
+
+      const baseName = `${title}-${fileNamePrefix}${cleanPartName(part.name)}`;
       const uniqueName = getUniqueFilename(baseName);
       const filename = `${uniqueName}.pdf`;
+      
       zip.file(filename, pdfBytes);
       progressBar.style.width = `${Math.floor(((i + 1) / parts.length) * 100)}%`;
     }
