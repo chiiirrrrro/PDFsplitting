@@ -34,7 +34,7 @@
       border-radius: 8px;
       padding: 8px;
       background: #fff;
-      width: 115%;
+      width: 112%;
       max-width: 720px;
     }
 
@@ -110,7 +110,7 @@
   <h4>PDFをページ指定でパートごとに分けて、<br>
     ZIPでまとめて一括ダウンロード！<br>
     手入力や自動補完機能もバッチリ。</h4>
-  
+
   <label>曲名：<input type="text" id="title" /></label>
 
   <label>
@@ -125,16 +125,17 @@
       ファイル名にナンバリングを追加
     </label>
   </div>
-  
+
   <div id="parts-box">
     <div id="parts-container"></div>
     <button id="addPartBtn">パートを追加</button>
+    <button id="bigBandBtn">ビッグバンド編成追加</button>
   </div>
 
   <button id="splitBtn">分割＆ZIP作成</button>
 
   <div id="progress-container"><div id="progress-bar"></div></div>
-  
+
   <p id="status"></p>
 
   <div>作成者名:ちー(X:<a href="https://x.com/chiiirrrrro" target="_blank">@chiiirrrrro</a>)</div>
@@ -146,7 +147,7 @@
     Score: [],
     Sax: ['A.sax1', 'A.sax2', 'T.sax1', 'T.sax2', 'B.sax', 'S.sax'],
     Tp: ['1', '2', '3', '4', '5'],
-    Tb: ['1', '2', '3', '4', '5'],
+    Tb: ['1', '2', '3', '4'],
     rhythm: ['Guitar', 'Pf', 'Bass', 'Drums', 'Perc'],
     手入力: []
   };
@@ -196,7 +197,7 @@
     const tilde = document.createElement('span');
     tilde.textContent = '〜';
     div.appendChild(tilde);
-    
+
     const endInput = document.createElement('input');
     endInput.type = 'number';
     endInput.min = '1';
@@ -238,6 +239,41 @@
 
   document.getElementById('addPartBtn').addEventListener('click', createPartRow);
   createPartRow();
+  document.getElementById('bigBandBtn').addEventListener('click', () => {
+    partsContainer.innerHTML = '';
+    const bigBandParts = [
+    ['Score', ''],
+    ['Sax', 'A.sax1'],
+    ['Sax', 'A.sax2'],
+    ['Sax', 'T.sax1'],
+    ['Sax', 'T.sax2'],
+    ['Sax', 'B.sax'],
+    ['Tp', '1'],
+    ['Tp', '2'],
+    ['Tp', '3'],
+    ['Tp', '4'],
+    ['Tb', '1'],
+    ['Tb', '2'],
+    ['Tb', '3'],
+    ['Tb', '4'],
+    ['rhythm', 'Guitar'],
+    ['rhythm', 'Pf'],
+    ['rhythm', 'Bass'],
+    ['rhythm', 'Drums']
+    ];
+    bigBandParts.forEach(([type, detail]) => {
+
+    createPartRow();
+
+    const row = partsContainer.lastElementChild;
+    const selects = row.querySelectorAll('select');
+
+    selects[0].value = type;
+    selects[0].dispatchEvent(new Event('change'));
+
+      selects[1].value = detail;
+    });
+  });
 
   document.getElementById('pdfFile').addEventListener('change', async function () {
     const file = this.files[0];
@@ -330,7 +366,7 @@
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
       status.textContent = `処理中… ${part.name} (${i + 1}/${parts.length})`;
-      
+
       const newPdf = await PDFLib.PDFDocument.create();
       for (let p = part.start - 1; p < part.end; p++) {
         const [copiedPage] = await newPdf.copyPages(pdfDoc, [p]);
@@ -353,7 +389,7 @@
       const baseName = `${title}-${fileNamePrefix}${cleanPartName(part.name)}`;
       const uniqueName = getUniqueFilename(baseName);
       const filename = `${uniqueName}.pdf`;
-      
+
       zip.file(filename, pdfBytes);
       progressBar.style.width = `${Math.floor(((i + 1) / parts.length) * 100)}%`;
     }
