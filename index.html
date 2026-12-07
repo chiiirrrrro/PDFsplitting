@@ -20,7 +20,7 @@
     }
     #parts-container > div {
       margin-bottom:2px;
-      padding: 4px 8px;
+      padding: 4px 3px;
       border-radius: 5px;
       display: flex;
       align-items: center;
@@ -32,7 +32,7 @@
     #parts-box{
       border:1px solid #ccc;
       border-radius: 8px;
-      padding: 10px;
+      padding: 8px;
       background: #fff;
       width: 115%;
       max-width: 720px;
@@ -178,7 +178,7 @@
     startInput.type = 'number';
     startInput.min = '1';
     startInput.placeholder = '開始ページ';
-    startInput.style.width = '80px';
+    startInput.style.width = '72px';
     div.appendChild(startInput);
     startInput.addEventListener('input', () => {
       const startVal = parseInt(startInput.value, 10);
@@ -201,7 +201,7 @@
     endInput.type = 'number';
     endInput.min = '1';
     endInput.placeholder = '終了ページ';
-    endInput.style.width = '80px';
+    endInput.style.width = '72px';
     div.appendChild(endInput);
 
     const delBtn = document.createElement('button');
